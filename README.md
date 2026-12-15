@@ -13,6 +13,8 @@ A divisão em duas camadas reduz o consumo de tokens e evita edições excessiva
 │   └── banned-words.md
 ├── scripts/
 │   └── lint_slop.py
+└── tests/
+    └── test_lint_slop.py
 ```
 
 O arquivo `SKILL.md` define o fluxo de criação do zero, o processo de revisão por trechos, as convenções de pontuação do português brasileiro, a calibração de registro e a conferência final silenciosa. Em `references/banned-words.md` fica o catálogo comentado de verbos-muleta, metáforas gastas, clichês narrativos, conectivos burocráticos e padrões de interface proibidos. O verificador `scripts/lint_slop.py` executa a checagem automática apenas com a biblioteca padrão do Python 3.
@@ -50,9 +52,17 @@ cat mensagem.txt | python3 scripts/lint_slop.py - --mode cotidiano --format json
 python3 scripts/lint_slop.py revisado.md --mode tecnico --compare original.md --strict
 ```
 
-A saída divide os apontamentos em dois níveis. Itens listados em `ERRORS` indicam falhas objetivas de remoção obrigatória, como vazamentos de interface, placeholders não preenchidos, emojis, lusitanismos inequívocos, aberturas servis de chatbot e paralelismos negativos de molde. Itens em `WARNINGS` funcionam como pistas heurísticas de vocabulário, pontuação, listas, negrito em excesso e uniformidade de frases para avaliação contextual.
+A saída divide os apontamentos em dois níveis. Itens listados em `ERRORS` indicam falhas objetivas de remoção obrigatória, como vazamentos de interface, placeholders não preenchidos, emojis, lusitanismos inequívocos, aberturas servis de chatbot e paralelismos negativos de molde. Itens em `WARNINGS` funcionam como pistas heurísticas de vocabulário, pontuação, listas, negrito em excesso e uniformidade de frases para avaliação contextual. A cobertura do script é parcial por desenho: termos e fórmulas sem padrão determinístico confiável ficam só em `references/banned-words.md`, para conferência manual do agente.
 
 Quando `--compare <original>` está ativo, o linter confere se URLs (sem considerar parâmetros de rastreamento removidos, como `utm_source`), blocos de código cercados, números salientes e contagem de títulos permaneceram intactos, além de acusar reduções ou expansões acima de 35% na extensão do texto. Por padrão, o comando encerra com código `0` mesmo quando encontra apontamentos, para que ambientes de agente não interpretem o diagnóstico como erro de execução; a flag `--strict` devolve `1` quando há erros objetivos ou regressões graves de integridade, e o código `2` fica reservado para arquivos ausentes.
+
+## Testes
+
+```sh
+python3 -m unittest discover -s tests
+```
+
+A suíte cobre flexões dos verbos-muleta, fórmulas banidas, emojis, divisão de frases, parsing de Markdown, leitura de arquivo com BOM e as verificações do `--compare`.
 
 ## Licença
 

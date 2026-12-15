@@ -1,1 +1,3 @@
-tests
+tests/*
+!tests/test_lint_slop.py
+__pycache__/

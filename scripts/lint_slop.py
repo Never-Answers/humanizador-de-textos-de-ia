@@ -169,6 +169,8 @@ CRUTCH_VERB_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("professar", re.compile(rf"\b{_ar_verb('profess')}\b", re.IGNORECASE)),
     ("ostentar", re.compile(rf"\b{_ar_verb('ostent')}\b", re.IGNORECASE)),
     ("angariar", re.compile(rf"\b{_ar_verb('angari')}\b", re.IGNORECASE)),
+    ("turbinar", re.compile(rf"\b{_ar_verb('turbin')}\b", re.IGNORECASE)),
+    ("revolucionar", re.compile(rf"\b{_ar_verb('revolucion')}\b", re.IGNORECASE)),
     (
         "realocar-se",
         re.compile(rf"\b(?:{_car_verb('realo')})(?:-se)?\b", re.IGNORECASE),
@@ -298,6 +300,12 @@ FORMULA_RULES: list[Rule] = _compile_rules(
             "Negative parallelism template ('mais/longe do que X, é Y')",
         ),
         (
+            r"\blonge\s+de\s+ser\s+[^,.!?;\n]{2,55},\s*(?:é|são|trata-se\s+de)\b",
+            "error",
+            "formula",
+            "Negative parallelism template ('longe de ser X, é Y')",
+        ),
+        (
             r"\bcomo\s+(?:uma\s+ia|modelo\s+de\s+linguagem)\b",
             "error",
             "assistant",
@@ -317,9 +325,11 @@ FORMULA_RULES: list[Rule] = _compile_rules(
         ),
         # Heuristic formulas (warnings)
         (
-            (r"\bnão\s+(?:é|são|se\s+trata\s+de)\s+(?!(?:apenas|só|simplesmente)\b)"
-            r"[^,.!?;:—–\n]{3,55}(?:,\s*(?:mas\s+(?:sim\s+)?|e\s+sim\s+)?|[—–]\s*|\.\s+)"
-            r"(?:é|são|trata-se\s+de)\b"),
+            (
+                r"\bnão\s+(?:é|são|se\s+trata\s+de)\s+(?!(?:apenas|só|simplesmente)\b)"
+                r"[^,.!?;:—–\n]{3,55}(?:,\s*(?:mas\s+(?:sim\s+)?|e\s+sim\s+)?|[—–]\s*|\.\s+)"
+                r"(?:é|são|trata-se\s+de)\b"
+            ),
             "warning",
             "formula",
             "Direct negative parallelism ('não é X, é Y')",
@@ -383,6 +393,109 @@ FORMULA_RULES: list[Rule] = _compile_rules(
             "warning",
             "social",
             "Social media thread crutch",
+        ),
+        # Corrective framing and emptied formulas
+        (
+            r"\bem\s+vez\s+de\s+[^\n,.;:!?]{2,60}",
+            "warning",
+            "formula",
+            "Corrective framing ('Y em vez de X'; say what it is directly)",
+        ),
+        (
+            r"\ba\s+verdade\s+é\s+que\b",
+            "warning",
+            "formula",
+            "Mechanical insistence opener ('A verdade é que')",
+        ),
+        (
+            r"\bo\s+segredo\s+está\s+em\b",
+            "warning",
+            "formula",
+            "Gimmick opener ('O segredo está em')",
+        ),
+        (
+            r"\ba\s+questão\s+é\s+simples\b",
+            "warning",
+            "formula",
+            "Gimmick opener ('A questão é simples')",
+        ),
+        (
+            r"\bpode[- ]se\s+dizer\s+que\b",
+            "warning",
+            "formula",
+            "Hedge formula ('pode-se dizer que')",
+        ),
+        (
+            r"\b(?:isso|e\s+isso)\s+muda\s+tudo\b",
+            "warning",
+            "formula",
+            "Inflated payoff line ('isso muda tudo')",
+        ),
+        (
+            r"\blevar\s+para\s+o\s+próximo\s+nível\b",
+            "warning",
+            "formula",
+            "Marketing payoff line ('levar para o próximo nível')",
+        ),
+        (
+            r"\bconstru(?:ir|ói|em)\s+(?:pontes?|ligações?)\b",
+            "warning",
+            "metaphor",
+            "Worn bridge metaphor ('construir pontes')",
+        ),
+        (
+            r"\babr(?:ir|e|em|a)\s+novas?\s+portas?\b",
+            "warning",
+            "metaphor",
+            "Worn optimism metaphor ('abrir novas portas')",
+        ),
+        (
+            r"\bfa(?:zer|ça|z)\s+a\s+diferença\b",
+            "warning",
+            "formula",
+            "Generic purpose claim ('fazer a diferença')",
+        ),
+        (
+            r"\bpreencher\s+a\s+lacuna\b",
+            "warning",
+            "metaphor",
+            "Template metaphor ('preencher a lacuna')",
+        ),
+        (
+            r"\bapesar\s+do\s+fato\s+de\s+que\b",
+            "warning",
+            "formula",
+            "Circumlocution ('apesar do fato de que')",
+        ),
+        (
+            r"\b(?:curiosamente|notavelmente|efetivamente)\s*,",
+            "warning",
+            "formula",
+            "Mechanical discourse marker ('curiosamente,', 'notavelmente,')",
+        ),
+        (
+            r"\b(?:isso\s+significa\s+que|isso\s+quer\s+dizer\s+que)\b",
+            "warning",
+            "formula",
+            "Mechanical reformulation ('isso significa que')",
+        ),
+        (
+            r"\buma\s+an[aá]lise\s+aprofundada\b",
+            "warning",
+            "formula",
+            "Documentary opener ('uma análise aprofundada de')",
+        ),
+        (
+            r"\bem\s+conexão\s+com\b|\bem\s+associa(?:ção|da)\s+com\b",
+            "warning",
+            "weasel",
+            "Vague connection ('em conexão/associação com')",
+        ),
+        (
+            r"\bconectad[oa]\s+a\b|\bassociad[oa]\s+a\b|\bligad[oa]\s+a\b",
+            "warning",
+            "weasel",
+            "Vague connection ('conectado/associado/ligado a')",
         ),
     ]
 )
@@ -496,6 +609,8 @@ EMOJI_RE = re.compile(
     "\U0001fa00-\U0001faff"
     "\u2600-\u26ff"
     "\u2700-\u27bf"
+    "\u2b50"  # star commonly used as emoji/bullet
+    "\U0001f3fb-\U0001f3ff"  # skin tone modifiers
     "]+",
     flags=re.UNICODE,
 )
@@ -620,7 +735,7 @@ PT_TITLE_STOPWORDS: set[str] = {
 }
 
 ABBREV_DOT_RE = re.compile(
-    r"\b(?:Dr|Dra|Sr|Sra|Srta|Prof|Profa|Ex|etc|art|inc|par|cap|pág|vol|núm|"
+    r"\b(?:Dr|Dra|Sr|Sra|Srta|Prof|Profa|Ex|etc|ex|art|inc|par|cap|pág|vol|núm|"
     r"tel|obs|fig|tab|vs|cf|Av|Ltda|Cia|p\.\s*ex|et\s+al)\.",
     re.IGNORECASE,
 )
@@ -740,22 +855,37 @@ def _extract_urls(text: str) -> list[str]:
     return urls
 
 
-def _normalize_url(url: str) -> str:
+def _url_parts(url: str) -> tuple[str, str, str, tuple[tuple[str, str], ...], str]:
+    """Split a URL into comparable parts, dropping tracking query params."""
     parts = urlsplit(url)
-    kept_query = [
-        (k, v)
+    kept = [
+        (k.lower(), v)
         for k, v in parse_qsl(parts.query, keep_blank_values=True)
         if k.lower() not in TRACKING_QUERY_PARAMS
     ]
-    return urlunsplit(
-        (
-            parts.scheme.lower(),
-            parts.netloc.lower(),
-            parts.path,
-            urlencode(kept_query),
-            parts.fragment,
-        )
+    return (
+        parts.scheme.lower(),
+        parts.netloc.lower(),
+        parts.path,
+        tuple(kept),
+        parts.fragment,
     )
+
+
+def _url_matches(orig_parts: tuple, rev_parts: tuple) -> bool:
+    """A revised URL preserves its original when scheme/host/path/fragment match
+    and the remaining query is a subset of the original (params may be dropped,
+    never altered or invented)."""
+    o_scheme, o_net, o_path, o_q, o_frag = orig_parts
+    r_scheme, r_net, r_path, r_q, r_frag = rev_parts
+    if (o_scheme, o_net, o_path, o_frag) != (r_scheme, r_net, r_path, r_frag):
+        return False
+    return Counter(r_q) <= Counter(o_q)
+
+
+def _url_render(parts: tuple) -> str:
+    scheme, net, path, kept, frag = parts
+    return urlunsplit((scheme, net, path, urlencode(list(kept)), frag))
 
 
 def _find_yaml_frontmatter_end(lines: list[str]) -> int | None:
@@ -1419,14 +1549,26 @@ def compare_documents(
     rev_doc: ParsedDoc = revised_report["_doc"]
     cmp_issues: list[Issue] = []
 
-    # 1. URL preservation (ignoring stripped chatbot tracking parameters)
-    orig_urls = Counter(_normalize_url(u) for u in orig_doc.urls)
-    rev_urls = Counter(_normalize_url(u) for u in rev_doc.urls)
-    for url, count in orig_urls.items():
-        if rev_urls[url] < count:
+    # 1. URL preservation (tracking params are stripped; remaining query params
+    #    may be dropped by revision, but never altered or invented)
+    orig_urls = [_url_parts(u) for u in orig_doc.urls]
+    rev_urls = [_url_parts(u) for u in rev_doc.urls]
+    used = [False] * len(rev_urls)
+    for orig_parts in orig_urls:
+        hit = None
+        for i, rev_parts in enumerate(rev_urls):
+            if not used[i] and _url_matches(orig_parts, rev_parts):
+                hit = i
+                break
+        if hit is not None:
+            used[hit] = True
+        else:
             cmp_issues.append(
                 Issue(
-                    None, "error", "integrity", f"URL missing from revised text: {url}"
+                    None,
+                    "error",
+                    "integrity",
+                    f"URL missing from revised text: {_url_render(orig_parts)}",
                 )
             )
 
@@ -1611,7 +1753,7 @@ def main() -> int:
         if not path.is_file():
             print(f"Error: file not found: {args.target}", file=sys.stderr)
             return 2
-        content = path.read_text(encoding="utf-8")
+        content = path.read_text(encoding="utf-8-sig")
 
     report = analyze_text(content, mode=args.mode)
 
@@ -1620,7 +1762,7 @@ def main() -> int:
         if not orig_path.is_file():
             print(f"Error: comparison file not found: {args.compare}", file=sys.stderr)
             return 2
-        orig_content = orig_path.read_text(encoding="utf-8")
+        orig_content = orig_path.read_text(encoding="utf-8-sig")
         report["comparison"] = compare_documents(orig_content, report, mode=args.mode)
 
     # Strip internal parsed structure before serialization
