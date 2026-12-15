@@ -1,3 +1,4 @@
+import importlib.util
 import io
 import json
 import sys
@@ -8,9 +9,12 @@ from pathlib import Path
 from unittest import mock
 
 SCRIPT_DIR = Path(__file__).resolve().parent.parent / "scripts"
-sys.path.insert(0, str(SCRIPT_DIR))
 
-import lint_slop as ls
+_spec = importlib.util.spec_from_file_location("lint_slop", SCRIPT_DIR / "lint_slop.py")
+assert _spec is not None and _spec.loader is not None
+ls = importlib.util.module_from_spec(_spec)
+sys.modules["lint_slop"] = ls
+_spec.loader.exec_module(ls)
 
 
 def texts_matching(report, category, detail_sub=None):
